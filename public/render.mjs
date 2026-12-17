@@ -1,10 +1,11 @@
 import {W,H,center,cells,key,visible} from './engine.mjs';
+import {resolveAsset} from './web-store.mjs';
 const cache=new Map();
 function random(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
 const rand=random(64),trees=Array.from({length:230},()=>({x:rand()*W,y:rand()*H,r:12+rand()*28,k:rand()})).filter(t=>Math.abs(t.y-(310+80*Math.sin(t.x/170)))>67&&Math.abs(t.y-(570-0.32*t.x))>43);
 const stones=Array.from({length:90},()=>({x:rand()*W,y:rand()*H,r:2+rand()*5}));
 function hex(ctx,x,y,r){ctx.beginPath();for(let i=0;i<6;i++){const a=(i*60-90)*Math.PI/180;const xp=x+r*Math.cos(a),yp=y+r*Math.sin(a);if(i===0)ctx.moveTo(xp,yp);else ctx.lineTo(xp,yp)}ctx.closePath()}
-function image(src){if(!src)return null;if(!cache.has(src)){const img=new Image();img.src=src;cache.set(src,img)}return cache.get(src)}
+function image(src){if(!src)return null;if(!cache.has(src)){const img=new Image();cache.set(src,img);resolveAsset(src).then(url=>{img.src=url}).catch(()=>{})}return cache.get(src)}
 function background(ctx,s,t){const img=image(s.map);if(img?.complete&&img.naturalWidth){ctx.fillStyle='#0a0d0a';ctx.fillRect(0,0,W,H);ctx.drawImage(img,0,0,W,H);return}
  const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#465b37');g.addColorStop(.55,'#667148');g.addColorStop(1,'#263e30');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  ctx.lineCap='round';ctx.lineJoin='round';function river(){ctx.beginPath();for(let x=-60;x<=W+70;x+=13){const y=310+80*Math.sin(x/170);x===-60?ctx.moveTo(x,y):ctx.lineTo(x,y)}}

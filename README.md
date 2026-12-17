@@ -1,4 +1,4 @@
-# RPG Live — v0.1.0
+# RPG Live — v0.1.1
 
 Mesa de RPG presencial interativa, em navegador. O mestre controla a aventura no notebook e uma janela separada exibe o mapa no projetor. Não exige Unity, conta, internet ou dependências npm.
 
@@ -35,3 +35,10 @@ Webcam ligada no notebook, apontada verticalmente para a mesa. Abra o painel de 
 - A névoa é compartilhada e por células; o alcance e as paredes são simplificações de RPG. Movimentação manual valida distância em combate e paredes em linha reta (não há pathfinding).
 - A tela /table não oferece controles do mestre; o servidor não implementa autenticação, pois funciona somente no computador local. Nunca exponha esta versão à internet.
 - O mapa demo é desenhado proceduralmente, sem assets de terceiros. Músicas e imagens importadas são responsabilidade do mestre.
+
+
+## Versão online — Vercel (v0.1.1)
+
+O deploy é estático e não precisa de funções, banco, servidores ou armazenamento na nuvem. O mesmo painel e projeção funcionam quando abertos na mesma origem e no mesmo perfil de navegador, usando IndexedDB para estado e mídia. Abra a projeção pelo botão do mestre. Usa HTTPS, mas câmera remota e sincronização entre computadores/celulares ainda não estão disponíveis.
+
+Os mapas, retratos e áudios permanecem no navegador; outras pessoas que abrem o site têm sua própria campanha local. Não abra a mesma campanha simultaneamente em duas janelas de mestre. O conteúdo não é backup na nuvem. Limpar os dados do site, usar perfil anônimo ou trocar de domínio/navegador pode perder a campanha. Exportar JSON não inclui as mídias e só preserva referências locais; reimporte os arquivos caso migre a outro dispositivo. O modo Node local continua funcionando e usa a pasta data.
