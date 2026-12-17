@@ -69,3 +69,9 @@ Os mapas originais foram criados com o gerador de imagens integrado, usando prom
 - NPCs importantes conhecidos marcados com estrela, inclusive na entrada do cenário onde estão.
 - Grade com contorno escuro e linha clara, contraste ajustável. Zoom de 1× a 4× com roda do mouse ou controles; botão direito ou Shift + arrastar desloca o mapa.
 - Quando o grupo se divide, a projeção mostra os cenários ocupados lado a lado, com zoom independente. O rastreamento físico por câmera continua experimental e deve ser usado com projeção única e enquadramento de 100%.
+
+## v0.6.0 — Bestiário e exploração
+- **Bestiário:** 22 retratos originais. Busque por nome/função, escolha uma criatura, ajuste PV, tipo e visibilidade, clique em hexágonos livres para inserir instâncias. Finalize com "Concluir inserção". PV e níveis são sugestões editáveis, não fichas de um sistema específico.
+- **Pets:** crie ou edite um personagem, selecione Pet / companheiro e escolha o tutor. O pet tenta ficar adjacente ao tutor, respeitando barreiras e acompanhando transições individuais.
+- **Fog:** à noite/subsolo, a projeção mostra somente a união das visões atuais dos jogadores; paredes marcadas bloqueiam visão. Áreas já exploradas não ficam visíveis fora do alcance. Dias continuam sem fog. As barreiras pré-marcadas são aproximações editáveis no modo Barreira.
+- **Novos cenários:** acampamento dos goblins, Santuário Elemental e quatro serviços em Aurélia (forja, catedral, mercado e guilda). As quatro entradas são individuais. No santuário, os quadrantes de fogo/gelo/terra/tempestade têm efeitos de PV, deslocamento e visão, controlados pelo mestre. O hub central é neutro. 
