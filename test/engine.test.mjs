@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {demo,center,cellAt,dist,move,publicState,activate,key,visible} from '../public/engine.mjs';
+import {homography,project} from '../public/camera.mjs';
+test('hex coordinates round-trip and axial distance',()=>{for(let q=-4;q<14;q++)for(let r=0;r<12;r++){const p=center(q,r,34);assert.deepEqual(cellAt(p.x,p.y,34),{q,r})}assert.equal(dist({q:0,r:0},{q:2,r:-1}),2)});
+test('physical movement reveals new tiles and triggers trap once',()=>{const s=demo();assert.equal(move(s,'p1',5,5).ok,true);assert.equal(s.events[0].fired,true);const logs=s.log.length;move(s,'p1',4,5);move(s,'p1',5,5);assert.equal(s.log.length,logs);assert.ok(s.explored.includes('5,5'))});
+test('wall blocks movement and visibility',()=>{const s=demo();s.tokens=s.tokens.filter(t=>t.id==='p1');s.walls=['2,5'];assert.equal(move(s,'p1',3,5).ok,false);assert.equal(visible(s).has('3,5'),false)});
+test('boss event updates player view without exposing secret event definitions',()=>{const s=demo();activate(s,s.events[1]);const p=publicState(s);assert.equal(p.mode,'boss');assert.equal(p.boss.hp,40);assert.equal(p.events,undefined);assert.equal(p.walls,undefined);assert.equal(p.tokens.some(t=>t.id==='n2'),false)});
+test('combat range is consumed and validated',()=>{const s=demo();s.mode='combat';s.moveRange=2;assert.equal(move(s,'p1',5,5).ok,false);assert.equal(move(s,'p1',2,5).ok,true);assert.equal(s.tokens[0].remaining,1)});
+test('camera perspective calibration follows four corners',()=>{const from=[{x:10,y:20},{x:510,y:30},{x:480,y:300},{x:20,y:330}],to=[{x:0,y:0},{x:1200,y:0},{x:1200,y:760},{x:0,y:760}];const h=homography(from,to);from.forEach((p,i)=>{const actual=project(h,p.x,p.y);assert.ok(Math.abs(actual.x-to[i].x)<1e-6);assert.ok(Math.abs(actual.y-to[i].y)<1e-6)})});

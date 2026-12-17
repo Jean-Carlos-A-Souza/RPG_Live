@@ -1,0 +1,3 @@
+// Camera calibration maps four image corners to the projected rectangular canvas.
+export function homography(from,to){const a=[];for(let i=0;i<4;i++){const {x,y}=from[i],{x:u,y:v}=to[i];a.push([x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v])}for(let i=0;i<8;i++){let j=i;for(let k=i+1;k<8;k++)if(Math.abs(a[k][i])>Math.abs(a[j][i]))j=k;[a[i],a[j]]=[a[j],a[i]];const n=a[i][i];if(Math.abs(n)<1e-9)throw Error('Calibração inválida');a[i]=a[i].map(v=>v/n);for(let k=0;k<8;k++)if(k!==i){const f=a[k][i];a[k]=a[k].map((v,l)=>v-f*a[i][l])}}return a.map(r=>r[8])}
+export function project(h,x,y){const d=h[6]*x+h[7]*y+1;return{x:(h[0]*x+h[1]*y+h[2])/d,y:(h[3]*x+h[4]*y+h[5])/d}}
