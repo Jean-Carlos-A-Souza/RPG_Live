@@ -1,0 +1,18 @@
+// Original illustrated maps. Coordinates are authored in the 1200 × 760 board space.
+import {demo,cellAt,reveal,log,cells,key} from './engine.mjs';
+import {dungeonWalls} from './terrain.mjs';
+export const catalog=[
+ {id:'forest',name:'Bosque do Véu',map:'/forest.webp',desc:'Trilha, rio e ponte',spawn:[145,620],enemy:[870,135],boss:[1010,95],trap:[590,515]},
+ {id:'town',name:'Vila de Valdória',map:'/town.webp',desc:'Mercado, ruas e muralhas',spawn:[560,680],npc:[430,310],enemy:[997,316]},
+ {id:'crypt1',name:'Cripta das Cinzas · Piso I',map:'/dungeon1.webp',desc:'Corredores, câmaras e escadas',spawn:[620,678],enemy:[227,355],stairs:[1080,110],target:'crypt2'},
+ {id:'crypt2',name:'Cripta das Cinzas · Piso II',map:'/dungeon2.webp',desc:'Templo subterrâneo e chefe',spawn:[140,650],enemy:[440,348],boss:[826,310],stairs:[125,680],target:'crypt1'}
+];
+const find=id=>catalog.find(p=>p.id===id);
+const point=(xy,size)=>cellAt(xy[0],xy[1],size);
+const snapshot=s=>{const {scenes,nextScene,...rest}=s;return structuredClone(rest)};
+function npc(id,name,kind,xy,size,hp,hidden=false){return{id,name,kind,...point(xy,size),hp,maxHp:hp,hidden,color:kind==='enemy'?'#dc7776':'#83bfd1'}}
+function event(id,name,type,xy,size,extra={}){return{id,name,type,...point(xy,size),radius:1,auto:true,once:type!=='stairs',fired:false,...extra}}
+export function makeScene(id){const p=find(id);if(!p)throw Error('Cenário inexistente');const base=demo(),size=30;Object.assign(base,{sceneId:id,name:p.name,map:p.map,size,vision:4,explored:[],walls:[...(dungeonWalls[id]||[])],events:[],tokens:[],log:[]});base.tokens=demo().tokens.filter(t=>t.kind==='player').map((t,i)=>({...t,...point([p.spawn[0]+i*36,p.spawn[1]],size)}));if(p.enemy)base.tokens.push(npc(id+'_enemy',id==='town'?'Ladrão':id==='forest'?'Goblin':'Esqueleto','enemy',p.enemy,size,8,true));if(p.npc)base.tokens.push(npc(id+'_merchant','Mercador','npc',p.npc,size,10));if(p.trap)base.events.push(event(id+'_trap','Armadilha de raízes','trap',p.trap,size,{radius:0}));if(p.boss)base.events.push(event(id+'_boss',id==='forest'?'Guardião do Bosque':'Sentinela das Cinzas','boss',p.boss,size,{hp:id==='forest'?40:65}));if(p.stairs)base.events.push(event(id+'_stairs',id==='crypt1'?'Descer ao piso II':'Subir ao piso I','stairs',p.stairs,size,{targetScene:p.target,radius:0,auto:false,once:false}));base.walls=base.walls.filter(k=>![...base.tokens,...base.events].some(t=>key(t.q,t.r)===k));return reveal(base)}
+export function ensureCatalog(s){if(s.sceneId)return s;if(!s.map&&s.name==='Bosque do Véu'){const fresh=makeScene('forest');const untouched=!s.log?.length&&s.tokens?.map(t=>t.id).join(',')==='p1,p2,n1,n2';if(untouched)return {...fresh,scenes:{}};return {...s,map:'/forest.webp',sceneId:'forest',scenes:{}}}return {...s,sceneId:'custom',scenes:{}}}
+export function switchScene(s,id){if(id===s.sceneId)return s;const saved={...(s.scenes||{}),[s.sceneId||'custom']:snapshot(s)};const dest=saved[id]?structuredClone(saved[id]):makeScene(id);const p=find(id);const players=s.tokens.filter(t=>t.kind==='player').map((t,i)=>{const prev=dest.tokens.find(x=>x.id===t.id);const xyz=prev?{q:prev.q,r:prev.r}:point(p?[p.spawn[0]+i*36,p.spawn[1]]:[150+i*36,590],dest.size);const valid=cells(dest.size).some(c=>c.q===xyz.q&&c.r===xyz.r);return {...t,...(valid?xyz:point(p?.spawn||[150,590],dest.size)),remaining:dest.moveRange}});dest.tokens=[...players,...dest.tokens.filter(x=>x.kind!=='player')];dest.volume=s.volume;dest.physical=s.physical;dest.scenes=saved;dest.log=s.log.slice();delete dest.nextScene;log(dest,'Cenário: '+dest.name);return reveal(dest)}
+export function followTransition(s){return s.nextScene?switchScene(s,s.nextScene):s}

@@ -42,3 +42,15 @@ Webcam ligada no notebook, apontada verticalmente para a mesa. Abra o painel de 
 O deploy é estático e não precisa de funções, banco, servidores ou armazenamento na nuvem. O mesmo painel e projeção funcionam quando abertos na mesma origem e no mesmo perfil de navegador, usando IndexedDB para estado e mídia. Abra a projeção pelo botão do mestre. Usa HTTPS, mas câmera remota e sincronização entre computadores/celulares ainda não estão disponíveis.
 
 Os mapas, retratos e áudios permanecem no navegador; outras pessoas que abrem o site têm sua própria campanha local. Não abra a mesma campanha simultaneamente em duas janelas de mestre. O conteúdo não é backup na nuvem. Limpar os dados do site, usar perfil anônimo ou trocar de domínio/navegador pode perder a campanha. Exportar JSON não inclui as mídias e só preserva referências locais; reimporte os arquivos caso migre a outro dispositivo. O modo Node local continua funcionando e usa a pasta data.
+
+## v0.2.0 — Biblioteca de mapas ilustrados
+
+Quatro artes originais geradas para o projeto, compactadas em WebP (1536×1024, sem grade incorporada):
+- Bosque do Véu (`public/forest.webp`): floresta, trilha cruzando um rio rochoso por ponte. Água com correnteza, espuma e brilho animados, pássaros e folhas.
+- Vila de Valdória (`public/town.webp`): vila fortificada, mercado e fonte; circulação ambiente decorativa de pessoas e água da fonte.
+- Cripta das Cinzas I (`public/dungeon1.webp`): cripta antiga, corredores, câmara inundada, tochas e escadaria.
+- Cripta das Cinzas II (`public/dungeon2.webp`): templo subterrâneo, fissuras de lava, arena ritual e chefe.
+
+Escolha a cena na biblioteca do mestre. A posição do grupo, exploração, eventos, inimigos e configuração de cada cenário são preservados ao alternar. A vida atual e identificação dos jogadores acompanham o grupo. As escadas nos andares da cripta são pontos de interação acionados manualmente pelo mestre (botão Ativar); alternam os níveis mantendo o estado. As áreas quase pretas externas das masmorras têm barreiras básicas pré-marcadas, editáveis pelo mestre. Não é detecção automática de todas as paredes; ajuste o mapa antes de jogar. Os efeitos são camadas 2D alinhadas à arte, não simulação fluida/3D. NPCs ambientes são decorativos; entidades do mestre continuam manuais. O mapa personalizado continua disponível com upload de arte e efeitos de clima. A câmera e conexão entre dispositivos continuam com as limitações da v0.1.1.
+
+Os mapas originais foram criados com o gerador de imagens integrado, usando prompts de battlemap medieval fantástico em vista superior (floresta com rio e ponte, vila fortificada com mercado, cripta antiga e templo subterrâneo com arena). Os efeitos são código Canvas 2D, sem download de biblioteca nem serviços pagos.
