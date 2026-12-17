@@ -62,3 +62,10 @@ Os mapas originais foram criados com o gerador de imagens integrado, usando prom
 - Dia sem fog; noite e subterrâneo com fog, alcance compartilhado de 3 hexágonos e ajuste individual por personagem. A área explorada permanece registrada por cenário.
 - Arraste ou clique para mover personagens no painel mestre. A projeção aceita mouse quando habilitado, enviando o movimento ao painel mestre por BroadcastChannel (mesmo navegador/perfil/origem; mestre aberto). Webcam/QR continua experimental; o mestre pode selecionar mouse, câmera ou ambos.
 - A projeção mostra uma cena por vez; personagens em outros locais preservam posições e não aparecem na cena ativa. Não há sincronização entre aparelhos separados no modo Vercel local-first.
+
+### v0.5.0 — mesa, personagens e projeção
+- Biblioteca com busca e categorias, criação de vários mapas personalizados, modo de preparação sem deslocar o grupo e viagem direta com reunião dos jogadores.
+- Clique no personagem e depois no destino; seleção é limpa após mover. Retratos originais e upload de imagem para fichas de jogadores, NPCs e monstros.
+- NPCs importantes conhecidos marcados com estrela, inclusive na entrada do cenário onde estão.
+- Grade com contorno escuro e linha clara, contraste ajustável. Zoom de 1× a 4× com roda do mouse ou controles; botão direito ou Shift + arrastar desloca o mapa.
+- Quando o grupo se divide, a projeção mostra os cenários ocupados lado a lado, com zoom independente. O rastreamento físico por câmera continua experimental e deve ser usado com projeção única e enquadramento de 100%.
