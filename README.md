@@ -106,3 +106,6 @@ Campanhas já iniciadas possuem opção **Adicionar novas cenas e rotas**, sem r
 
 ### v0.9.2 — Trilha sonora da mesa
 Cinco temas instrumentais originais integrados ao painel do mestre: exploração, cidade, suspense, combate e chefão. O seletor acima do mapa muda a música para todos os jogadores, independentemente do estado de combate. Automático usa o cenário e o modo atual; Sem música silencia a mesa. O volume é compartilhado e as faixas repetem. Cada dispositivo deve clicar em **Ativar música** uma vez (restrição de reprodução dos navegadores) e pode silenciar o próprio aparelho. O mestre pode ouvir opcionalmente no painel. As escolhas manuais são preservadas nas mudanças de cenário, e jogadores que chegam depois retomam a posição aproximada no ciclo. Não é sincronia de áudio em tempo real com precisão de amostras.
+
+### v0.9.3 — Controle de música contínua
+Ajustes → Atmosfera → Trilha sonora da mesa (ou botão Música acima do mapa). Escolha uma faixa para tocar imediatamente, o tema se repete até Pausar ou Parar; Tocar retoma da posição pausada, ou reinicia se parada. Os comandos e o volume são compartilhados pela mesa, inclusive quando os personagens estão em cenários distintos. O áudio local pode ser silenciado individualmente.
