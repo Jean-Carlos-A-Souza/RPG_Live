@@ -117,3 +117,7 @@ Aba Aventura: quatro grupos (chegada, interiores, pistas alternativas, dungeons 
 - Painel esquerdo mais largo em notebooks e desktops; uma única rolagem para a biblioteca.
 - Atalho "Mapas da one-shot" com os 16 capítulos em quatro etapas e busca sem distinção de acentos. Os capítulos ainda não preparados ficam visíveis até iniciar a campanha.
 - Efeitos por cenário: água, aves, pequenos animais, fumaça, partículas, névoa ambiente e brilho do altar. Os efeitos são decorativos e continuam abaixo da névoa de exploração.
+
+### v0.9.6 — Dados com ricochetes variados
+- D6 e D20 com trajetórias reproduzíveis pela semente, de 3 a 5 impactos, repouso na face sorteada ainda durante a desaceleração.
+- Clique no dado na bandeja ou no botão do tipo de dado. Rolagens do mestre anônimas por padrão, com opção de rolagem secreta local ou em nome de um personagem.

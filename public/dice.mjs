@@ -26,34 +26,55 @@ function drawDie(ctx,m,q,x,y,height,sides,size){const light=unit([-.5,-.7,1]),vs
  ctx.save();ctx.clip();ctx.lineWidth=2;ctx.strokeStyle='rgba(238,242,230,'+(.06+l*.18)+')';ctx.beginPath();ctx.moveTo(...pts[0]);ctx.lineTo(...pts[1]);ctx.stroke();const C=project(f.c),U=project(add(f.c,mul(f.u,.23))),D=project(add(f.c,mul(f.v,-.23)));let ax=(U[0]-C[0])/.23,ay=(U[1]-C[1])/.23,bx=(D[0]-C[0])/.23,by=(D[1]-C[1])/.23;if(by<0){ax=-ax;ay=-ay;bx=-bx;by=-by}if(ax*by-ay*bx<0){ax=-ax;ay=-ay}
  ctx.transform(ax,ay,bx,by,C[0],C[1]);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+(sides===20?.46:.65)+'px Georgia';ctx.lineWidth=.035;ctx.strokeStyle='#17140e';ctx.strokeText(String(f.value),0,.025);ctx.fillStyle='#f5dda0';ctx.fillText(String(f.value),0,.025);if([6,9].includes(f.value)&&sides===20){ctx.fillRect(-.12,.25,.24,.025)}ctx.restore()
  }}
-export function drawIdleDice(canvas){const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;ctx.drawImage(tray(canvas),0,0);drawDie(ctx,meshes[20],qmul(qaxis([1,0,0],-.25),restQuaternion(meshes[20],20)),W*.43,H*.49,0,20,57);drawDie(ctx,meshes[6],qmul(qaxis([1,1,0],.45),restQuaternion(meshes[6],6)),W*.60,H*.56,0,6,43)}
-// Explicit die throws: paced by rendered frames so a slow frame cannot skip the ricochets.
-export const ROLL_SECONDS=4.65;
+const clickableDice=new WeakMap();
+export function dieAt(canvas,x,y){return clickableDice.get(canvas)?.find(d=>Math.hypot(x-d.x,y-d.y)<=d.r)?.sides||null}
+export function drawIdleDice(canvas){const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;ctx.drawImage(tray(canvas),0,0);drawDie(ctx,meshes[20],qmul(qaxis([1,0,0],-.25),restQuaternion(meshes[20],20)),W*.43,H*.49,0,20,57);drawDie(ctx,meshes[6],qmul(qaxis([1,1,0],.45),restQuaternion(meshes[6],6)),W*.60,H*.56,0,6,43);clickableDice.set(canvas,[{sides:20,x:W*.43,y:H*.49,r:65},{sides:6,x:W*.60,y:H*.56,r:49}])}
+function randomSeed(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}}
+const mix=(a,b,t)=>a+(b-a)*t;
 export function rollPath(w,h,r,seed=0){
- const edge=r+30,L=edge,R=w-edge,T=edge,B=h-edge,mirror=seed%2===1;
- const points=[[0,L+8,B-6],[.88,R,T],[1.66,L,B],[2.44,R,B],[3.34,L,T+6],[4.04,w*.49,h*.50],[ROLL_SECONDS,w*.49,h*.50]];
- return points.map(([time,x,y])=>({time,x:mirror?w-x:x,y}));
+ const rng=randomSeed(seed),edge=r+30,L=edge,R=w-edge,T=edge,B=h-edge;
+ const count=3+Math.floor(rng()*3),wallNames=['left','right','top','bottom'];
+ const origin={time:0,x:mix(L+10,R-10,rng()),y:mix(T+8,B-8,rng())},points=[origin];let previous='',time=0;
+ for(let i=0;i<count;i++){
+  const from=points.at(-1),candidates=wallNames.filter(wall=>wall!==previous).map(wall=>{const v=.08+rng()*.84;return {wall,x:wall==='left'?L:wall==='right'?R:mix(L,R,v),y:wall==='top'?T:wall==='bottom'?B:mix(T,B,v)}});
+  // Select among meaningful travel distances, avoiding tiny double taps near a corner.
+  const far=candidates.filter(p=>Math.hypot(p.x-from.x,p.y-from.y)>r*1.35),choices=far.length?far:candidates;
+  const hit=choices[Math.floor(rng()*choices.length)],distance=Math.hypot(hit.x-from.x,hit.y-from.y);
+  time+=clamp(distance/(760-i*85)*(1+rng()*.22),.27,.92);
+  points.push({...hit,time,impact:true});previous=hit.wall;
+ }
+ const last=points.at(-1),x=mix(w*.30,w*.70,rng()),y=mix(h*.36,h*.64,rng());
+ time+=clamp(Math.hypot(x-last.x,y-last.y)/290+.33,.72,1.22);
+ points.push({time,x,y,rest:true});return points;
 }
+export function rollPose(sides,result,seed,points,elapsed){
+ const m=meshes[sides],target=restQuaternion(m,result),rng=randomSeed(seed^0x9e3779b9),r=sides===20?65:59;
+ let q=qaxis([rng()-.5,rng()-.5,rng()-.5],rng()*Math.PI*2);
+ let i=1;while(i<points.length-1&&elapsed>points[i].time)i++;
+ for(let j=1;j<=i;j++){
+  const a=points[j-1],b=points[j],dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy),last=b.rest;
+  const p=j<i?1:clamp((elapsed-a.time)/(b.time-a.time),0,1),e=last?1-(1-p)**3:p;
+  const spin=unit(qmul(qaxis([dy,-dx,dist*(rng()-.5)],(dist/r)*(1.65+rng()*.85)*e),q));
+  if(j===i){
+   // Blend to the true resting quaternion WHILE the die is still sliding, never after stopping.
+   const u=last?clamp((p-.12)/.88,0,1):0,blend=u*u*(3-2*u);
+   q=last?unit(qmul(qaxis([dy,-dx,dist*.2],Math.sin(Math.PI*p)*(1-p)*2.4),slerp(q,target,blend))):spin;
+   return {q,x:a.x+dx*e,y:a.y+dy*e,z:last?Math.sin(Math.PI*p)*5*(1-p):Math.sin(Math.PI*p)*Math.max(5,42-8*(j-1)),i,p,e};
+  }
+  q=spin;
+ }
+}
+export function topFace(sides,q){return [...meshes[sides].faces].sort((a,b)=>qrot(q,b.n)[2]-qrot(q,a.n)[2])[0].value}
 export function animateDie(canvas,sides,result,seed=0,{onImpact=()=>{}}={}){return new Promise(resolve=>{
- const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height,m=meshes[sides],r=sides===20?65:59,points=rollPath(W,H,r,seed),target=restQuaternion(m,result);
- const poses=[qaxis([1,2,1],(seed%997)/997*6)];
- for(let i=1;i<points.length-1;i++){const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y;poses.push(unit(qmul(qaxis([dy,-dx,Math.hypot(dx,dy)*.48],Math.hypot(dx,dy)/r*2.1),poses[i-1])))}
- let elapsed=0,lastTime=performance.now(),impacts=0,finished=false,raf,timer;
- function finish(){if(finished)return;finished=true;cancelAnimationFrame(raf);clearTimeout(timer);ctx.drawImage(tray(canvas),0,0);drawDie(ctx,m,target,points.at(-1).x,points.at(-1).y,0,sides,r);resolve(result)}
- function frame(now){if(finished)return;elapsed=Math.min(ROLL_SECONDS,elapsed+Math.min(.06,Math.max(0,(now-lastTime)/1000)));lastTime=now;let i=1;while(i<points.length-1&&elapsed>points[i].time)i++;
- const a=points[i-1],b=points[i],p=clamp((elapsed-a.time)/(b.time-a.time),0,1),last=i===points.length-1,sliding=i===points.length-2,e=last||sliding?1-Math.pow(1-p,3):p,dx=b.x-a.x,dy=b.y-a.y,x=a.x+dx*e,y=a.y+dy*e;
- const q=last?slerp(poses[i-1],target,e):unit(qmul(qaxis([dy,-dx,Math.hypot(dx,dy)*.48],Math.hypot(dx,dy)/r*2.1*e),poses[i-1]));
- const z=last?0:Math.sin(Math.PI*p)*(i===1?53:i===2?29:i===3?19:i===4?10:3);
- const hitIndex=Math.min(4,i-1);if(hitIndex>impacts){impacts=hitIndex;onImpact(impacts)}
- const hit=hitIndex?points[hitIndex]:null,age=hit?elapsed-hit.time:99,pulse=clamp(1-age/.38,0,1);
- ctx.drawImage(tray(canvas),0,0);
- if(hit&&pulse>0){ctx.save();const color='rgba(255,205,120,'+pulse+')';ctx.strokeStyle=color;ctx.lineWidth=6*pulse+1;ctx.beginPath();const edge=r+30;if(Math.abs(hit.x-edge)<2||Math.abs(hit.x-(W-edge))<2){const ex=hit.x<W/2?29:W-29;ctx.moveTo(ex,Math.max(29,hit.y-42));ctx.lineTo(ex,Math.min(H-29,hit.y+42))}if(Math.abs(hit.y-edge)<9||Math.abs(hit.y-(H-edge))<9){const ey=hit.y<H/2?29:H-29;ctx.moveTo(Math.max(29,hit.x-42),ey);ctx.lineTo(Math.min(W-29,hit.x+42),ey)}ctx.stroke();
- for(let j=0;j<9;j++){const angle=j*2.399+seed%7,dx=Math.cos(angle)*(1-pulse)*55,dy=Math.sin(angle)*(1-pulse)*55;ctx.fillStyle=color;ctx.beginPath();ctx.arc(clamp(hit.x+dx,33,W-33),clamp(hit.y+dy,33,H-33),2.4*pulse+.6,0,Math.PI*2);ctx.fill()}ctx.restore()}
- if(!last){ctx.save();for(let j=4;j>=1;j--){const trail=Math.max(0,e-j*.035);ctx.fillStyle='rgba(232,220,174,'+(.025*(5-j))+')';ctx.beginPath();ctx.ellipse(a.x+dx*trail,a.y+dy*trail,r*(.16+j*.04),r*.09,0,0,Math.PI*2);ctx.fill()}ctx.restore()}
- drawDie(ctx,m,q,x,y,z,sides,r);
- if(elapsed>=ROLL_SECONDS)finish();else raf=requestAnimationFrame(frame)}
- // A hidden tab may be throttled; reveal the final face there without blocking the active window.
- timer=setTimeout(()=>{if(document.hidden)finish()},(ROLL_SECONDS+.7)*1000);raf=requestAnimationFrame(frame)
+ const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height,m=meshes[sides],r=sides===20?65:59,points=rollPath(W,H,r,seed),end=points.at(-1),total=points.length-2;
+ clickableDice.delete(canvas);let elapsed=0,lastTime=performance.now(),impacts=0,finished=false,raf,timer;
+ function finish(){if(finished)return;finished=true;cancelAnimationFrame(raf);clearTimeout(timer);const pose=rollPose(sides,result,seed,points,end.time);ctx.drawImage(tray(canvas),0,0);drawDie(ctx,m,pose.q,pose.x,pose.y,0,sides,r);clickableDice.set(canvas,[{sides,x:pose.x,y:pose.y,r:r+8}]);resolve(result)}
+ function frame(now){if(finished)return;elapsed=Math.min(end.time,elapsed+Math.min(.045,Math.max(0,(now-lastTime)/1000)));lastTime=now;const pose=rollPose(sides,result,seed,points,elapsed);
+ while(impacts<total&&elapsed>=points[impacts+1].time){impacts++;onImpact(impacts,total)}
+ const hit=impacts?points[impacts]:null,age=hit?elapsed-hit.time:99,pulse=clamp(1-age/.28,0,1);ctx.drawImage(tray(canvas),0,0);
+ if(hit&&pulse>0){ctx.save();const color='rgba(255,205,120,'+pulse+')';ctx.strokeStyle=color;ctx.lineWidth=5*pulse+1;ctx.beginPath();if(hit.wall==='left'||hit.wall==='right'){const x=hit.wall==='left'?29:W-29;ctx.moveTo(x,Math.max(29,hit.y-40));ctx.lineTo(x,Math.min(H-29,hit.y+40))}else{const y=hit.wall==='top'?29:H-29;ctx.moveTo(Math.max(29,hit.x-40),y);ctx.lineTo(Math.min(W-29,hit.x+40),y)}ctx.stroke();ctx.restore()}
+ if(elapsed>=end.time){finish();return}drawDie(ctx,m,pose.q,pose.x,pose.y,pose.z,sides,r);raf=requestAnimationFrame(frame)}
+ timer=setTimeout(()=>{if(document.hidden)finish()},(end.time+.7)*1000);raf=requestAnimationFrame(frame)
 })}
 export function faceLabels(sides){return meshes[sides].faces.map(f=>f.value)}
 export function restingFace(sides,result){const m=meshes[sides],q=restQuaternion(m,result);return [...m.faces].sort((a,b)=>qrot(q,b.n)[2]-qrot(q,a.n)[2])[0].value}

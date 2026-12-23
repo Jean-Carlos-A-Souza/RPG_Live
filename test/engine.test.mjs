@@ -50,9 +50,24 @@ test('campaign creates separate chapters and preserves previous map and sheet',(
 import {faceLabels,restingFace} from '../public/dice.mjs';
 test('D20 and D6 have unique permanent faces and settle on the sampled number',()=>{for(const sides of [6,20]){assert.equal(new Set(faceLabels(sides)).size,sides);for(let n=1;n<=sides;n++)assert.equal(restingFace(sides,n),n)}});
 
-import {rollPath,ROLL_SECONDS} from '../public/dice.mjs';
+import {rollPath,rollPose,topFace} from '../public/dice.mjs';
 import {validRoll} from '../public/dice-panel.mjs';
-test('dice trajectory ricochets against both horizontal and vertical tray boundaries before resting',()=>{for(const seed of [0,1]){const p=rollPath(600,340,57,seed),edge=87;assert.ok(p.some(v=>v.x===edge));assert.ok(p.some(v=>v.x===600-edge));assert.ok(p.some(v=>v.y===edge));assert.ok(p.some(v=>v.y===340-edge));assert.equal(p.at(-1).time,ROLL_SECONDS);assert.equal(p.at(-1).x,p.at(-2).x);assert.equal(p.at(-1).y,p.at(-2).y);assert.ok(p.every((v,i)=>!i||v.time>p[i-1].time))}});
+test('dice throws have varied impact counts, walls, duration and continuous final position',()=>{
+ const paths=Array.from({length:100},(_,seed)=>rollPath(680,340,65,seed)),counts=new Set(paths.map(p=>p.length-2));
+ assert.deepEqual([...counts].sort(),[3,4,5]);assert.equal(new Set(paths.map(p=>JSON.stringify(p))).size,100);
+ assert.equal(new Set(paths.flatMap(p=>p.filter(x=>x.impact).map(x=>x.wall))).size,4);
+ for(const p of paths){assert.ok(p.every((v,i)=>!i||v.time>p[i-1].time));assert.ok(p.slice(1,-1).every(v=>v.impact&&['left','right','top','bottom'].includes(v.wall)));assert.ok(p.at(-1).rest);assert.notDeepEqual([p.at(-1).x,p.at(-1).y],[p.at(-2).x,p.at(-2).y]);}
+ for(const sides of [6,20])for(let n=1;n<=sides;n++)for(const seed of [0,42,123456,4294967295]){const p=rollPath(680,340,sides===20?65:59,seed),end=p.at(-1),pose=rollPose(sides,n,seed,p,end.time),before=rollPose(sides,n,seed,p,end.time-.02);
+ assert.equal(topFace(sides,pose.q),n);assert.equal(topFace(sides,before.q),n);assert.equal(pose.x,end.x);assert.equal(pose.y,end.y);assert.ok(Math.hypot(pose.x-before.x,pose.y-before.y)<.1);}
+});
+import {rollIdentity} from '../public/dice-panel.mjs';
+test('master anonymous and private dice never identify the chosen character; player rolls retain attribution',()=>{
+ const a={kind:'player',id:'p1',name:'Lyra'};
+ assert.deepEqual(rollIdentity(a,'anonymous'),{actorId:null,name:'Anônimo'});
+ assert.deepEqual(rollIdentity(a,'private'),{actorId:null,name:'Anônimo',private:true});
+ assert.deepEqual(rollIdentity(a,'private',true),{actorId:'p1',name:'Lyra'});
+ assert.deepEqual(rollIdentity(a,'character'),{actorId:'p1',name:'Lyra'});
+});
 test('shared dice events validate die, result, origin and deterministic seed',()=>{const m={type:'dice-roll',sides:20,n:17,seed:123,origin:'player'};assert.ok(validRoll(m));for(const patch of [{n:0},{n:21},{sides:8},{n:1.5},{seed:-1},{origin:'enemy'}])assert.equal(validRoll({...m,...patch}),false)});
 
 import {recentRolls} from '../public/dice-panel.mjs';
