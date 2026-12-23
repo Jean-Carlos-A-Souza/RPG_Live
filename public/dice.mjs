@@ -27,24 +27,33 @@ function drawDie(ctx,m,q,x,y,height,sides,size){const light=unit([-.5,-.7,1]),vs
  ctx.transform(ax,ay,bx,by,C[0],C[1]);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+(sides===20?.46:.65)+'px Georgia';ctx.lineWidth=.035;ctx.strokeStyle='#17140e';ctx.strokeText(String(f.value),0,.025);ctx.fillStyle='#f5dda0';ctx.fillText(String(f.value),0,.025);if([6,9].includes(f.value)&&sides===20){ctx.fillRect(-.12,.25,.24,.025)}ctx.restore()
  }}
 export function drawIdleDice(canvas){const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;ctx.drawImage(tray(canvas),0,0);drawDie(ctx,meshes[20],qmul(qaxis([1,0,0],-.25),restQuaternion(meshes[20],20)),W*.43,H*.49,0,20,57);drawDie(ctx,meshes[6],qmul(qaxis([1,1,0],.45),restQuaternion(meshes[6],6)),W*.60,H*.56,0,6,43)}
-// A deterministic ricochet trajectory: physical-looking, synced between windows.
-export const ROLL_SECONDS=3.35;
+// Explicit die throws: paced by rendered frames so a slow frame cannot skip the ricochets.
+export const ROLL_SECONDS=4.65;
 export function rollPath(w,h,r,seed=0){
  const edge=r+30,L=edge,R=w-edge,T=edge,B=h-edge,mirror=seed%2===1;
- const points=[[0,L+8,B-6],[.63,R,T],[1.20,L,B],[1.83,R,B],[2.43,L,T+6],[2.88,w*.49,h*.50],[ROLL_SECONDS,w*.49,h*.50]];
+ const points=[[0,L+8,B-6],[.88,R,T],[1.66,L,B],[2.44,R,B],[3.34,L,T+6],[4.04,w*.49,h*.50],[ROLL_SECONDS,w*.49,h*.50]];
  return points.map(([time,x,y])=>({time,x:mirror?w-x:x,y}));
 }
-export function animateDie(canvas,sides,result,seed=0){return new Promise(resolve=>{
- const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height,m=meshes[sides],r=sides===20?57:51,points=rollPath(W,H,r,seed),target=restQuaternion(m,result),reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function animateDie(canvas,sides,result,seed=0,{onImpact=()=>{}}={}){return new Promise(resolve=>{
+ const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height,m=meshes[sides],r=sides===20?65:59,points=rollPath(W,H,r,seed),target=restQuaternion(m,result);
  const poses=[qaxis([1,2,1],(seed%997)/997*6)];
- for(let i=1;i<points.length-1;i++){const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y;poses.push(unit(qmul(qaxis([dy,-dx,Math.hypot(dx,dy)*.48],Math.hypot(dx,dy)/r*1.45),poses[i-1])))}
- function frame(now){const elapsed=reduced?ROLL_SECONDS:Math.min(ROLL_SECONDS,(now-start)/1000);let i=1;while(i<points.length-1&&elapsed>points[i].time)i++;const a=points[i-1],b=points[i],p=clamp((elapsed-a.time)/(b.time-a.time),0,1),last=i===points.length-1,sliding=i===points.length-2,e=last||sliding?1-Math.pow(1-p,3):p,dx=b.x-a.x,dy=b.y-a.y,x=a.x+dx*e,y=a.y+dy*e;
- const q=last?slerp(poses[i-1],target,e):unit(qmul(qaxis([dy,-dx,Math.hypot(dx,dy)*.48],Math.hypot(dx,dy)/r*1.45*e),poses[i-1]));
- const z=last?0:Math.sin(Math.PI*p)*(i===1?45:i===2?23:i===3?13:i===4?7:2);
- ctx.drawImage(tray(canvas),0,0); // impact pulse on the many visibly contacted tray edges
- if(i<points.length-2&&p>.86||i>1&&i<points.length-1&&p<.15){const hit=p>.86?b:a,alpha=p>.86?(p-.86)/.14:1-p/.15;const g=ctx.createRadialGradient(hit.x,hit.y,8,hit.x,hit.y,r+36);g.addColorStop(0,'rgba(232,183,108,'+(.24*alpha)+')');g.addColorStop(1,'rgba(232,183,108,0)');ctx.fillStyle=g;ctx.fillRect(28,28,W-56,H-56)}
- drawDie(ctx,m,q,x,y,z,sides,r);if(elapsed<ROLL_SECONDS)requestAnimationFrame(frame);else resolve(result)}
- const start=performance.now();requestAnimationFrame(frame)
+ for(let i=1;i<points.length-1;i++){const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y;poses.push(unit(qmul(qaxis([dy,-dx,Math.hypot(dx,dy)*.48],Math.hypot(dx,dy)/r*2.1),poses[i-1])))}
+ let elapsed=0,lastTime=performance.now(),impacts=0,finished=false,raf,timer;
+ function finish(){if(finished)return;finished=true;cancelAnimationFrame(raf);clearTimeout(timer);ctx.drawImage(tray(canvas),0,0);drawDie(ctx,m,target,points.at(-1).x,points.at(-1).y,0,sides,r);resolve(result)}
+ function frame(now){if(finished)return;elapsed=Math.min(ROLL_SECONDS,elapsed+Math.min(.06,Math.max(0,(now-lastTime)/1000)));lastTime=now;let i=1;while(i<points.length-1&&elapsed>points[i].time)i++;
+ const a=points[i-1],b=points[i],p=clamp((elapsed-a.time)/(b.time-a.time),0,1),last=i===points.length-1,sliding=i===points.length-2,e=last||sliding?1-Math.pow(1-p,3):p,dx=b.x-a.x,dy=b.y-a.y,x=a.x+dx*e,y=a.y+dy*e;
+ const q=last?slerp(poses[i-1],target,e):unit(qmul(qaxis([dy,-dx,Math.hypot(dx,dy)*.48],Math.hypot(dx,dy)/r*2.1*e),poses[i-1]));
+ const z=last?0:Math.sin(Math.PI*p)*(i===1?53:i===2?29:i===3?19:i===4?10:3);
+ const hitIndex=Math.min(4,i-1);if(hitIndex>impacts){impacts=hitIndex;onImpact(impacts)}
+ const hit=hitIndex?points[hitIndex]:null,age=hit?elapsed-hit.time:99,pulse=clamp(1-age/.38,0,1);
+ ctx.drawImage(tray(canvas),0,0);
+ if(hit&&pulse>0){ctx.save();const color='rgba(255,205,120,'+pulse+')';ctx.strokeStyle=color;ctx.lineWidth=6*pulse+1;ctx.beginPath();const edge=r+30;if(Math.abs(hit.x-edge)<2||Math.abs(hit.x-(W-edge))<2){const ex=hit.x<W/2?29:W-29;ctx.moveTo(ex,Math.max(29,hit.y-42));ctx.lineTo(ex,Math.min(H-29,hit.y+42))}if(Math.abs(hit.y-edge)<9||Math.abs(hit.y-(H-edge))<9){const ey=hit.y<H/2?29:H-29;ctx.moveTo(Math.max(29,hit.x-42),ey);ctx.lineTo(Math.min(W-29,hit.x+42),ey)}ctx.stroke();
+ for(let j=0;j<9;j++){const angle=j*2.399+seed%7,dx=Math.cos(angle)*(1-pulse)*55,dy=Math.sin(angle)*(1-pulse)*55;ctx.fillStyle=color;ctx.beginPath();ctx.arc(clamp(hit.x+dx,33,W-33),clamp(hit.y+dy,33,H-33),2.4*pulse+.6,0,Math.PI*2);ctx.fill()}ctx.restore()}
+ if(!last){ctx.save();for(let j=4;j>=1;j--){const trail=Math.max(0,e-j*.035);ctx.fillStyle='rgba(232,220,174,'+(.025*(5-j))+')';ctx.beginPath();ctx.ellipse(a.x+dx*trail,a.y+dy*trail,r*(.16+j*.04),r*.09,0,0,Math.PI*2);ctx.fill()}ctx.restore()}
+ drawDie(ctx,m,q,x,y,z,sides,r);
+ if(elapsed>=ROLL_SECONDS)finish();else raf=requestAnimationFrame(frame)}
+ // A hidden tab may be throttled; reveal the final face there without blocking the active window.
+ timer=setTimeout(()=>{if(document.hidden)finish()},(ROLL_SECONDS+.7)*1000);raf=requestAnimationFrame(frame)
 })}
 export function faceLabels(sides){return meshes[sides].faces.map(f=>f.value)}
 export function restingFace(sides,result){const m=meshes[sides],q=restQuaternion(m,result);return [...m.faces].sort((a,b)=>qrot(q,b.n)[2]-qrot(q,a.n)[2])[0].value}
