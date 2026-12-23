@@ -99,3 +99,7 @@ Na aba Aventura, **Preparar e iniciar aventura** cria 12 cenas: estrada antes e 
 A campanha usa a quantidade de jogadores presentes na preparação (1–8 para balanceamento). Encontros de nível 1 têm inimigos mais frágeis e menos ações inimigas para grupos menores; chefes têm PV escalados, defesa e dano por nível. As criaturas do bestiário possuem defesa, ataque, dano, alcance e uma habilidade especial de recarga de três rodadas completas, acionável pelo mestre na janela Rolar / agir. Os valores são um ponto de partida para playtest, e não simulam todos os estilos de personagem. O mestre decide marcos de nível, descanso e consequências narrativas.
 
 Campanhas já iniciadas possuem opção **Adicionar novas cenas e rotas**, sem recriar personagens ou restaurar vida dos inimigos. Retratos personalizados permanecem intactos.
+
+## Fichas especializadas (0.9.1)
+
+29 perícias (22 comuns, 7 exclusivas) e 29 talentos (15 comuns, 14 exclusivos). Cada personagem escolhe 3 perícias e 2 talentos no total, sem bônus extras pela classe. Requisitos por atributo, classe, perícia, arma e acesso à magia são validados no navegador e no servidor ao criar ficha. Apenas um talento de repetição, preparo ofensivo, proteção ou reserva de mana por personagem. Fichas salvas continuam existindo; ao editar, as novas regras são aplicadas. A rolagem de repetição exige um teste falho compatível e nunca repete duas vezes o mesmo teste. Limites por cena e encontro persistem ao trocar de mapa.
