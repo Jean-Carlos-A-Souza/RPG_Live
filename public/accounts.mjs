@@ -1,0 +1,3 @@
+export function normalizeLogin(value){const s=String(value??'').normalize('NFKC').trim().toLowerCase();if(s.length<3||s.length>100||!/^[\p{L}\p{N}._@+-]+$/u.test(s))throw Error('Informe um e-mail ou apelido de 3 a 100 caracteres, sem espaços.');return s}
+export function findOwned(state,login){return state?.tokens?.find(t=>t.kind==='player'&&t.accountLogin===login)}
+export function bindAccount(state,id,login){const t=state.tokens.find(t=>t.kind==='player'&&t.id===id);if(!t)throw Error('Personagem não encontrado.');login=login?normalizeLogin(login):'';if(login&&state.tokens.some(x=>x.id!==id&&x.kind==='player'&&x.accountLogin===login))throw Error('Esta conta já possui um personagem.');if(login)t.accountLogin=login;else delete t.accountLogin;delete t.controlPin;return t}
