@@ -27,7 +27,24 @@ function drawDie(ctx,m,q,x,y,height,sides,size){const light=unit([-.5,-.7,1]),vs
  ctx.transform(ax,ay,bx,by,C[0],C[1]);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+(sides===20?.46:.65)+'px Georgia';ctx.lineWidth=.035;ctx.strokeStyle='#17140e';ctx.strokeText(String(f.value),0,.025);ctx.fillStyle='#f5dda0';ctx.fillText(String(f.value),0,.025);if([6,9].includes(f.value)&&sides===20){ctx.fillRect(-.12,.25,.24,.025)}ctx.restore()
  }}
 export function drawIdleDice(canvas){const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;ctx.drawImage(tray(canvas),0,0);drawDie(ctx,meshes[20],qmul(qaxis([1,0,0],-.25),restQuaternion(meshes[20],20)),W*.43,H*.49,0,20,57);drawDie(ctx,meshes[6],qmul(qaxis([1,1,0],.45),restQuaternion(meshes[6],6)),W*.60,H*.56,0,6,43)}
-export function animateDie(canvas,sides,result){return new Promise(resolve=>{const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height,m=meshes[sides],r=sides===20?57:51;let x=115,y=H*.60,z=25,vx=1100,vy=-460,vz=350,q=qaxis([1,2,1],Math.random()*6),omega=[12,19,8],start=performance.now(),last=start,settle=null;const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;const target=restQuaternion(m,result);function frame(now){const elapsed=(now-start)/1000,dt=Math.min(.035,(now-last)/1000);last=now;if(!reduced&&elapsed<1.68){x+=vx*dt;y+=vy*dt;z+=vz*dt;vz-=1550*dt;const edge=r+31;if(x<edge||x>W-edge){x=clamp(x,edge,W-edge);vx*=-.7;omega[1]*=-.85}if(y<edge||y>H-edge){y=clamp(y,edge,H-edge);vy*=-.7;omega[0]*=-.85}if(z<0){z=0;vz=Math.abs(vz)*.52;vx*=.8;vy*=.8;omega=mul(omega,.8)}vx*=Math.pow(.49,dt);vy*=Math.pow(.49,dt);const speed=Math.hypot(...omega);q=unit(qmul(qaxis(omega,speed*dt),q));omega=mul(omega,Math.pow(.72,dt));}else{if(!settle)settle={q:[...q],x,y,z};const p=reduced?1:clamp((elapsed-1.68)/.48,0,1),ease=1-Math.pow(1-p,3);q=slerp(settle.q,target,ease);z=settle.z*(1-ease);x=settle.x+(clamp(settle.x,r+50,W-r-50)-settle.x)*ease;y=settle.y+(clamp(settle.y,r+45,H-r-45)-settle.y)*ease}
-ctx.drawImage(tray(canvas),0,0);drawDie(ctx,m,q,x,y,z,sides,r);if(!reduced&&elapsed<2.16)requestAnimationFrame(frame);else{ctx.drawImage(tray(canvas),0,0);drawDie(ctx,m,target,x,y,0,sides,r);resolve(result)}}requestAnimationFrame(frame)})}
+// A deterministic ricochet trajectory: physical-looking, synced between windows.
+export const ROLL_SECONDS=3.35;
+export function rollPath(w,h,r,seed=0){
+ const edge=r+30,L=edge,R=w-edge,T=edge,B=h-edge,mirror=seed%2===1;
+ const points=[[0,L+8,B-6],[.63,R,T],[1.20,L,B],[1.83,R,B],[2.43,L,T+6],[2.88,w*.49,h*.50],[ROLL_SECONDS,w*.49,h*.50]];
+ return points.map(([time,x,y])=>({time,x:mirror?w-x:x,y}));
+}
+export function animateDie(canvas,sides,result,seed=0){return new Promise(resolve=>{
+ const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height,m=meshes[sides],r=sides===20?57:51,points=rollPath(W,H,r,seed),target=restQuaternion(m,result),reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const poses=[qaxis([1,2,1],(seed%997)/997*6)];
+ for(let i=1;i<points.length-1;i++){const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y;poses.push(unit(qmul(qaxis([dy,-dx,Math.hypot(dx,dy)*.48],Math.hypot(dx,dy)/r*1.45),poses[i-1])))}
+ function frame(now){const elapsed=reduced?ROLL_SECONDS:Math.min(ROLL_SECONDS,(now-start)/1000);let i=1;while(i<points.length-1&&elapsed>points[i].time)i++;const a=points[i-1],b=points[i],p=clamp((elapsed-a.time)/(b.time-a.time),0,1),last=i===points.length-1,sliding=i===points.length-2,e=last||sliding?1-Math.pow(1-p,3):p,dx=b.x-a.x,dy=b.y-a.y,x=a.x+dx*e,y=a.y+dy*e;
+ const q=last?slerp(poses[i-1],target,e):unit(qmul(qaxis([dy,-dx,Math.hypot(dx,dy)*.48],Math.hypot(dx,dy)/r*1.45*e),poses[i-1]));
+ const z=last?0:Math.sin(Math.PI*p)*(i===1?45:i===2?23:i===3?13:i===4?7:2);
+ ctx.drawImage(tray(canvas),0,0); // impact pulse on the many visibly contacted tray edges
+ if(i<points.length-2&&p>.86||i>1&&i<points.length-1&&p<.15){const hit=p>.86?b:a,alpha=p>.86?(p-.86)/.14:1-p/.15;const g=ctx.createRadialGradient(hit.x,hit.y,8,hit.x,hit.y,r+36);g.addColorStop(0,'rgba(232,183,108,'+(.24*alpha)+')');g.addColorStop(1,'rgba(232,183,108,0)');ctx.fillStyle=g;ctx.fillRect(28,28,W-56,H-56)}
+ drawDie(ctx,m,q,x,y,z,sides,r);if(elapsed<ROLL_SECONDS)requestAnimationFrame(frame);else resolve(result)}
+ const start=performance.now();requestAnimationFrame(frame)
+})}
 export function faceLabels(sides){return meshes[sides].faces.map(f=>f.value)}
 export function restingFace(sides,result){const m=meshes[sides],q=restQuaternion(m,result);return [...m.faces].sort((a,b)=>qrot(q,b.n)[2]-qrot(q,a.n)[2])[0].value}
