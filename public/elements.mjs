@@ -15,6 +15,6 @@ export function applyElement(s,t,{turn=false,damage=true}={}){
  if(t.hp>0&&damage&&(turn||previous!==zone)&&e.damage){t.hp=Math.max(0,t.hp-e.damage);log(s,t.name+' · '+e.name+': −'+e.damage+' PV')}
  if(previous!==zone)log(s,t.name+' entrou em '+e.name.toLowerCase());
 }
-export function effectiveVision(s,t){return Math.max(0,(t.visionOverride??s.vision)-(elementInfo[elementalZone(s,t)]?.vision||0))}
-export function resetMovement(s){for(const t of s.tokens.filter(t=>t.kind==='player'&&inScene(t,s)))t.remaining=Math.max(0,s.moveRange-(elementInfo[elementalZone(s,t)]?.move||0))}
+export function effectiveVision(s,t){return Math.max(0,(t.visionOverride??s.vision)+(s.lighting!=='day'&&t.sheet?.talents.includes('visao')?2:0)-(elementInfo[elementalZone(s,t)]?.vision||0))}
+export function resetMovement(s){for(const t of s.tokens.filter(t=>t.kind==='player'&&inScene(t,s)))t.remaining=Math.max(0,s.moveRange+(t.sheet?.talents.includes('agil')?1:0)-(t.slow?1:0)-(elementInfo[elementalZone(s,t)]?.move||0))}
 export function advanceTurn(s){resetMovement(s);for(const t of s.tokens.filter(t=>t.kind==='player'&&inScene(t,s)))applyElement(s,t,{turn:true});reveal(s);log(s,'Novo turno')}
