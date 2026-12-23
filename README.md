@@ -112,3 +112,8 @@ Ajustes → Atmosfera → Trilha sonora da mesa (ou botão Música acima do mapa
 
 ### v0.9.4 — Campanha pronta em 16 mapas
 Aba Aventura: quatro grupos (chegada, interiores, pistas alternativas, dungeons e conclusão), 12 mapas de aventura e quatro interiores. Inclui Ponte do Rio Véu, Cemitério das Lanternas com arte original, Galerias do Mausoléu (dungeon alternativa ao porão) e interior da guilda. Roteiro recomendado: estrada → emboscada → encruzilhada → vila → solar/porão **ou** cemitério/mausoléu → câmara ritual. Goblins, brejo, ponte e interiores são expansões opcionais; não é necessário percorrer os 16 mapas em uma one-shot. Os encontros novos começam ocultos, com vida e quantidade ajustadas ao grupo. O mestre revela os inimigos comuns com Iniciar combate, separadamente do chefe, ou revela/oculta individualmente no elenco da aventura. O fog ainda respeita a visão e paredes. A atualização de campanha existente conserva vida, jogadores, eventos disparados e progresso; não substitui encontros já iniciados.
+
+### v0.9.5 — Biblioteca da one-shot e atmosfera
+- Painel esquerdo mais largo em notebooks e desktops; uma única rolagem para a biblioteca.
+- Atalho "Mapas da one-shot" com os 16 capítulos em quatro etapas e busca sem distinção de acentos. Os capítulos ainda não preparados ficam visíveis até iniciar a campanha.
+- Efeitos por cenário: água, aves, pequenos animais, fumaça, partículas, névoa ambiente e brilho do altar. Os efeitos são decorativos e continuam abaixo da névoa de exploração.
