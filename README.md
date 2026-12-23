@@ -91,3 +91,11 @@ Na Vercel, a tela de história (/guide.html) permite criar uma conta com e-mail 
 - `/master`: painel de administração.
 
 Antes do primeiro acesso do mestre, fichas são salvas no banco em `pending_characters` e incorporadas na abertura inicial da mesa, sem recriar os personagens. A criação e os retratos são independentes da abertura da sessão.
+
+## Campanha preparada (0.9.0)
+
+Na aba Aventura, **Preparar e iniciar aventura** cria 12 cenas: estrada antes e após a emboscada, encruzilhada, vila, acampamento goblin, pântano, solar, cripta, ritual e três interiores. As passagens entre capítulos são distintas; o mestre pode abrir qualquer cena pelo painel, ou seguir os caminhos apresentados. Os interiores permitem viagem individual. O grupo pode negociar, investigar, recuar e contornar encontros opcionais.
+
+A campanha usa a quantidade de jogadores presentes na preparação (1–8 para balanceamento). Encontros de nível 1 têm inimigos mais frágeis e menos ações inimigas para grupos menores; chefes têm PV escalados, defesa e dano por nível. As criaturas do bestiário possuem defesa, ataque, dano, alcance e uma habilidade especial de recarga de três rodadas completas, acionável pelo mestre na janela Rolar / agir. Os valores são um ponto de partida para playtest, e não simulam todos os estilos de personagem. O mestre decide marcos de nível, descanso e consequências narrativas.
+
+Campanhas já iniciadas possuem opção **Adicionar novas cenas e rotas**, sem recriar personagens ou restaurar vida dos inimigos. Retratos personalizados permanecem intactos.
