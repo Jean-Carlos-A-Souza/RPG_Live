@@ -32,3 +32,6 @@ returns integer language sql security invoker set search_path='' as $$
 $$;
 revoke execute on function public.rpg_attempt(text) from public,anon,authenticated;
 grant execute on function public.rpg_attempt(text) to service_role;
+
+-- v0.8.1: personagens pré-mesa, migrados atomicamente na primeira abertura.
+alter table public.rpg_campaign add column if not exists pending_characters jsonb not null default '[]'::jsonb;

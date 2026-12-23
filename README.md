@@ -82,3 +82,12 @@ Na aba **Aventura**, inicie a one-shot para preparar sete capítulos separados d
 
 ## Mesa online (v0.8.0)
 Na Vercel, a tela de história (/guide.html) permite criar uma conta com e-mail ou apelido e senha, sem confirmação de e-mail. A conta do mestre é provisionada separadamente no banco. Na primeira entrada do mestre, a campanha IndexedDB é migrada para o Supabase; a mesa passa a ser compartilhada e as alterações são sincronizadas por polling. O mestre pode vincular fichas antigas às contas dos jogadores. O endpoint Edge valida a sessão, a titularidade da ficha e os movimentos e usa revisão CAS para evitar sobrescrever uma edição simultânea. O servidor Node local continua servindo a versão de desenvolvimento sem o backend em nuvem.
+
+## Entrada e ficha do jogador (0.8.1)
+
+- `/`: guia de história e regras, acesso à conta.
+- `/player`: área do jogador; criação e consulta da ficha completa, retrato opcional (até 3 MB), estado da sessão.
+- `/table`: mesa ativa, entrando com o personagem vinculado à conta.
+- `/master`: painel de administração.
+
+Antes do primeiro acesso do mestre, fichas são salvas no banco em `pending_characters` e incorporadas na abertura inicial da mesa, sem recriar os personagens. A criação e os retratos são independentes da abertura da sessão.
